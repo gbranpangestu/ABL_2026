@@ -1,4 +1,4 @@
-package com.gibran.entity;
+package com.gibran.produk.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -12,28 +12,28 @@ public class JenisProduk {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String jenisProduk;
+    private String jenis;
 
     public JenisProduk() {
     }
 
-    public JenisProduk(String jenisProduk) {
-        this.jenisProduk = jenisProduk;
+    public JenisProduk(String jenis) {
+        this.jenis = jenis;
     }
 
     public Long getId() {
         return id;
     }
 
+    public String getJenis() {
+        return jenis;
+    }
+
     public void setId(Long id) {
         this.id = id;
     }
 
-    public String getJenisProduk() {
-        return jenisProduk;
-    }
-
-    public void setJenisProduk(String jenisProduk) {
-        this.jenisProduk = jenisProduk;
+    public void setJenis(String jenis) {
+        this.jenis = jenis;
     }
 }

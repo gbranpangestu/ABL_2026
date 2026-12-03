@@ -1,7 +1,7 @@
 
 package com.gibran.order.vo;
 
-public class produk {
+public class Produk {
 
     private Long id;
     private String nama;
@@ -9,10 +9,10 @@ public class produk {
     private String deskripsi;
     private String jenis_produk;
 
-    public produk() {
+    public Produk() {
     }
 
-    public produk(String nama, Double harga,
+    public Produk(String nama, Double harga,
                   String deskripsi, String jenis_produk) {
         this.nama = nama;
         this.harga = harga;

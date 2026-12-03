@@ -6,7 +6,7 @@ public class ResponseTemplate {
 
     Order order;
 
-    produk produk;
+    Produk produk;
 
     Pelanggan pelanggan;
 
@@ -14,7 +14,7 @@ public class ResponseTemplate {
 
     }
 
-    public ResponseTemplate(Order order, produk produk, Pelanggan pelanggan) {
+    public ResponseTemplate(Order order, Produk produk, Pelanggan pelanggan) {
         this.order = order;
         this.produk = produk;
         this.pelanggan = pelanggan;
@@ -32,13 +32,13 @@ public class ResponseTemplate {
 
     }
 
-    public produk getProduk() {
+    public Produk getProduk() {
 
         return produk;
 
     }
 
-    public void setProduk(produk produk) {
+    public void setProduk(Produk produk) {
 
         this.produk = produk;
 

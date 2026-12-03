@@ -35,7 +35,7 @@ import com.gibran.order.entity.Order;
 import com.gibran.order.repository.OrderRepository;
 import com.gibran.order.services.OrderCommandService;
 import com.gibran.order.vo.Pelanggan;
-import com.gibran.order.vo.produk;
+import com.gibran.order.vo.Produk;
 
 @RestController
 @RequestMapping("/api/order")
@@ -182,8 +182,8 @@ public class OrderController {
             String pelangganUrl = pelangganInstances.get(0).getUri()
                     + "/api/pelanggan/" + order.getPelangganId();
 
-            produk dataProduk = restTemplate.getForObject(
-                    produkUrl, produk.class);
+            Produk dataProduk = restTemplate.getForObject(
+                    produkUrl, Produk.class);
 
             ResponseEntity<Pelanggan> responsePelanggan =
                     restTemplate.exchange(

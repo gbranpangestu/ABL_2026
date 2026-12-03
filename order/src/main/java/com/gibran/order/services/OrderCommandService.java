@@ -20,7 +20,7 @@ import com.gibran.order.entity.Order;
 import com.gibran.order.repository.OrderRepository;
 import com.gibran.order.vo.OrderEvent;
 import com.gibran.order.vo.Pelanggan;
-import com.gibran.order.vo.produk;
+import com.gibran.order.vo.Produk;
 
 @Service
 public class OrderCommandService {
@@ -53,7 +53,7 @@ public class OrderCommandService {
         return instances.get(0);
     }
 
-    private produk getProduk(Long id) {
+    private Produk getProduk(Long id) {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException(
                     "ID produk harus lebih dari 0");
@@ -61,9 +61,9 @@ public class OrderCommandService {
 
         ServiceInstance instance = getServiceInstance("PRODUK");
 
-        produk dataProduk = restTemplate.getForObject(
+        Produk dataProduk = restTemplate.getForObject(
                 instance.getUri() + "/api/produk/" + id,
-                produk.class);
+                Produk.class);
 
         if (dataProduk == null || dataProduk.getHarga() == null) {
             throw new IllegalStateException(
@@ -129,7 +129,7 @@ public class OrderCommandService {
                     "Jumlah order harus lebih dari 0");
         }
 
-        produk dataProduk = getProduk(order.getProdukId());
+        Produk dataProduk = getProduk(order.getProdukId());
 
         Pelanggan dataPelanggan = getPelanggan(
                 order.getPelangganId(), authorizationHeader);
@@ -196,7 +196,7 @@ public class OrderCommandService {
                     "Jumlah order harus lebih dari 0");
         }
 
-        produk dataProduk = getProduk(updatedOrder.getProdukId());
+        Produk dataProduk = getProduk(updatedOrder.getProdukId());
 
         existingOrder.setProdukId(updatedOrder.getProdukId());
 

@@ -37,6 +37,13 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
+                // Monitoring Prometheus
+                .requestMatchers(
+                    "/actuator/health",
+                    "/actuator/info",
+                    "/actuator/prometheus")
+                .permitAll()
+
                 // H2 Console
                 .requestMatchers("/h2-console/**")
                 .permitAll()

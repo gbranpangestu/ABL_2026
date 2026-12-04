@@ -31,6 +31,13 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
 
+                // Monitoring Prometheus
+                .requestMatchers(
+                    "/actuator/health",
+                    "/actuator/info",
+                    "/actuator/prometheus")
+                .permitAll()
+
                 // Daftar order: ADMIN dan PELANGGAN
                 .requestMatchers(
                     HttpMethod.GET, "/api/order")

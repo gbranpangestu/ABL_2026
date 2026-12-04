@@ -1,0 +1,132 @@
+
+services:
+  eureka:
+    build: ./eureka
+    container_name: eureka
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+
+  auth:
+    build: ./auth
+    container_name: auth
+    ports:
+      - "8088:8088"
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka/
+      PELANGGAN_URL: http://pelanggan:8082
+    depends_on:
+      - eureka
+      - pelanggan
+    restart: unless-stopped
+
+  produk:
+    build: ./produk
+    container_name: produk
+    ports:
+      - "8081:8081"
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka/
+    depends_on:
+      - eureka
+    restart: unless-stopped
+
+  pelanggan:
+    build: ./pelanggan
+    container_name: pelanggan
+    ports:
+      - "8082:8082"
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka/
+    depends_on:
+      - eureka
+    restart: unless-stopped
+
+  order:
+    build: ./order
+    container_name: order
+    ports:
+      - "8083:8083"
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka/
+      RABBITMQ_HOST: host.docker.internal
+    depends_on:
+      - eureka
+    restart: unless-stopped
+
+  order-query:
+    build: ./order-query
+    container_name: order-query
+    ports:
+      - "8087:8087"
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka/
+    depends_on:
+      - eureka
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    container_name: gateway
+    ports:
+      - "9001:9001"
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka/
+    depends_on:
+      - eureka
+    restart: unless-stopped
+
+  producer:
+    build: ./producer
+    container_name: producer
+    ports:
+      - "8085:8085"
+    environment:
+      RABBITMQ_HOST: host.docker.internal
+    restart: unless-stopped
+
+  consumer:
+    build: ./consumer
+    container_name: consumer
+    environment:
+      RABBITMQ_HOST: host.docker.internal
+    restart: unless-stopped
+
+  email:
+    build: ./email
+    container_name: email
+    ports:
+      - "8086:8086"
+    environment:
+      RABBITMQ_HOST: host.docker.internal
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

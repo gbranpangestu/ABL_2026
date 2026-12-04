@@ -39,7 +39,10 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/auth/register",
                     "/api/auth/login",
-                    "/h2-console/**"
+                    "/h2-console/**",
+                    "/actuator/health",
+                    "/actuator/info",
+                    "/actuator/prometheus"
                 ).permitAll()
                 .requestMatchers("/api/auth/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

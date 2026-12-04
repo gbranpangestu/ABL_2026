@@ -1,4 +1,3 @@
-
 package com.gibran.produk.config;
 
 import org.springframework.context.annotation.Bean;
@@ -32,6 +31,12 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
             .authorizeHttpRequests(auth -> auth
+
+                .requestMatchers(
+                    "/actuator/health",
+                    "/actuator/info",
+                    "/actuator/prometheus"
+                ).permitAll()
 
                 // GET boleh diakses tanpa token
                 .requestMatchers(HttpMethod.GET, "/api/produk")

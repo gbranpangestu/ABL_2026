@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ConsumerService {
 
-    @RabbitListener(queues = "myQueue")
+    @RabbitListener(queues = "consumerQueue")
     public void receiveMessage(String message) {
         System.out.println("Received message: " + message);
     }

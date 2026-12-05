@@ -8,24 +8,30 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class EmailService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(EmailService.class);
 
     @Autowired
     private JavaMailSender mailSender;
 
-    @RabbitListener(queues = "myQueue")
+   @RabbitListener(queues = "emailQueue")
     public void receiveMessage(String message) {
 
-        System.out.println("================================");
-        System.out.println("DATA ORDER DITERIMA");
-        System.out.println(message);
-        System.out.println("================================");
+        logger.info("================================");
+        logger.info("DATA ORDER DITERIMA");
+        logger.info("{}", message);
+        logger.info("================================");
 
         try {
             SimpleMailMessage email = new SimpleMailMessage();
 
-            email.setTo("zahrahanena17@gmail.com");
+            email.setTo("gibranpangestu47@gmail.com");
             email.setSubject("Notifikasi Data Order");
             email.setText(
                 "Halo,\n\n"
@@ -39,12 +45,10 @@ public class EmailService {
 
             mailSender.send(email);
 
-            System.out.println("Email berhasil dikirim ke SMTP.");
+            logger.info("Email berhasil dikirim ke SMTP.");
 
         } catch (MailException e) {
-            System.err.println(
-                "Gagal mengirim email: " + e.getMessage()
-            );
+            logger.error("Gagal mengirim email: {}", e.getMessage(), e);
             throw e;
         }
     }

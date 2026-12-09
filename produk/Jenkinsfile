@@ -1,0 +1,93 @@
+
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Check Java 26') {
+            steps {
+                sh '''
+                    docker run --rm \
+                        maven:3.9-eclipse-temurin-26 \
+                        java -version
+
+                    docker run --rm \
+                        maven:3.9-eclipse-temurin-26 \
+                        mvn -version
+                '''
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh '''
+                    docker run --rm \
+                        --user "$(id -u):$(id -g)" \
+                        -e HOME=/tmp \
+                        -v jenkins_jenkins_home:/var/jenkins_home \
+                        -w "$WORKSPACE/produk" \
+                        maven:3.9-eclipse-temurin-26 \
+                        mvn -B -DskipTests clean package
+                '''
+            }
+        }
+
+        stage('Unit Test') {
+            steps {
+                sh '''
+                    docker run --rm \
+                        --user "$(id -u):$(id -g)" \
+                        -e HOME=/tmp \
+                        -v jenkins_jenkins_home:/var/jenkins_home \
+                        -w "$WORKSPACE/produk" \
+                        maven:3.9-eclipse-temurin-26 \
+                        mvn -B test
+                '''
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh '''
+                    docker compose -p micoservices \
+                        -f docker-compose.yml build produk
+                '''
+            }
+        }
+
+        stage('Deploy Produk') {
+            steps {
+                sh '''
+                    docker compose -p micoservices \
+                        -f docker-compose.yml up -d --no-deps produk
+                '''
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                sh '''
+                    for attempt in $(seq 1 30); do
+                        if docker compose -p micoservices \
+                            -f docker-compose.yml exec -T produk \
+                            bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 2>/dev/null && printf "GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n" >&3 && IFS= read -r -t 2 response <&3 && [[ "$response" == *" 200 "* ]]'
+                        then
+                            echo "Produk berhasil berjalan!"
+                            exit 0
+                        fi
+
+                        sleep 2
+                    done
+
+                    echo "Produk health check gagal setelah 60 detik."
+                    exit 1
+                '''
+            }
+        }
+    }
+}

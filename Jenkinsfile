@@ -1,10 +1,6 @@
 pipeline {
     agent any
 
-    options {
-        // timestamps() dihapus sementara
-    }
-
     stages {
 
         stage('Checkout') {

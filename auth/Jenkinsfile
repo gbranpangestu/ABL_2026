@@ -1,0 +1,54 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('auth') {
+                    sh 'sh mvnw -B -DskipTests clean package'
+                }
+            }
+        }
+
+        stage('Unit Test') {
+            steps {
+                dir('auth') {
+                    sh 'sh mvnw -B test'
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh 'docker compose -p micoservices -f docker-compose.yml build auth'
+            }
+        }
+
+        stage('Deploy Auth') {
+            steps {
+                sh 'docker compose -p micoservices -f docker-compose.yml up -d --no-deps auth'
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                sh '''
+                    for attempt in $(seq 1 30); do
+                        if docker compose -p micoservices -f docker-compose.yml exec -T auth bash -c 'exec 3<>/dev/tcp/127.0.0.1/8088 2>/dev/null && printf "GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n" >&3 && IFS= read -r -t 2 response <&3 && [[ "$response" == *" 200 "* ]]'; then
+                            exit 0
+                        fi
+                        sleep 2
+                    done
+                    echo "Auth health check failed after 60 seconds."
+                    exit 1
+                '''
+            }
+        }
+    }
+}

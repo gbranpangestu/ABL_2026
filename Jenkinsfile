@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -21,7 +22,12 @@ pipeline {
                     test -d produk
                     test -d pelanggan
                     test -d order
+                    test -d order-query
                     test -d gateway
+                    test -d eureka
+                    test -d producer
+                    test -d consumer
+                    test -d email
 
                     echo "Struktur project berhasil diperiksa."
                 '''
@@ -32,7 +38,14 @@ pipeline {
             steps {
                 echo 'Memeriksa konfigurasi Docker Compose...'
 
-                sh 'docker compose config -q'
+                sh '''
+                    docker --version
+                    docker compose version
+
+                    docker compose -f docker-compose.yml config -q
+
+                    echo "Konfigurasi Docker Compose valid."
+                '''
             }
         }
     }

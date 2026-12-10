@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Consumer') {
+            steps {
+                echo 'Building Consumer microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build consumer
+                '''
+            }
+        }
+
+        stage('Deploy Consumer') {
+            steps {
+                echo 'Deploying Consumer microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build consumer
+                '''
+            }
+        }
+
+        stage('Verify Consumer') {
+            steps {
+                echo 'Checking Consumer container...'
+                bat '''
+                    docker ps --filter "name=^/consumer$"
+                    docker inspect consumer --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Consumer berhasil!'
+        }
+        failure {
+            echo 'CI/CD Consumer gagal. Periksa Console Output.'
+        }
+    }
+}

@@ -1,4 +1,3 @@
-
 package com.gibran.order_query.config;
 
 import java.io.IOException;
@@ -17,6 +16,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -26,6 +27,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final SecretKey secretKey;
 
@@ -42,58 +46,84 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain)
             throws ServletException, IOException {
 
-        SecurityContextHolder.clearContext();
+        long startTime = System.nanoTime();
 
-        String header = request.getHeader("Authorization");
+        try {
+            SecurityContextHolder.clearContext();
 
-        if (header != null && header.startsWith("Bearer ")) {
-            try {
-                Claims claims = Jwts.parser()
-                        .verifyWith(secretKey)
-                        .build()
-                        .parseSignedClaims(header.substring(7))
-                        .getPayload();
+            String header = request.getHeader("Authorization");
 
-                String username = claims.getSubject();
-                String role = claims.get("role", String.class);
+            if (header != null && header.startsWith("Bearer ")) {
+                try {
+                    Claims claims = Jwts.parser()
+                            .verifyWith(secretKey)
+                            .build()
+                            .parseSignedClaims(header.substring(7))
+                            .getPayload();
 
-                if (username == null || username.isBlank()
-                        || role == null
-                        || (!role.equals("ADMIN")
-                        && !role.equals("PELANGGAN"))) {
-                    response.sendError(401, "Token tidak valid");
-                    return;
-                }
+                    String username = claims.getSubject();
+                    String role = claims.get("role", String.class);
 
-                if ("PELANGGAN".equals(role)) {
-                    Object pelangganId = claims.get("pelangganId");
-
-                    if (!(pelangganId instanceof Number)
-                            || ((Number) pelangganId).longValue() <= 0) {
-                        response.sendError(
-                                401, "Token pelanggan tidak valid");
+                    if (username == null || username.isBlank()
+                            || role == null
+                            || (!role.equals("ADMIN")
+                            && !role.equals("PELANGGAN"))) {
+                        response.sendError(401, "Token tidak valid");
                         return;
                     }
+
+                    if ("PELANGGAN".equals(role)) {
+                        Object pelangganId = claims.get("pelangganId");
+
+                        if (!(pelangganId instanceof Number)
+                                || ((Number) pelangganId).longValue() <= 0) {
+                            response.sendError(
+                                    401, "Token pelanggan tidak valid");
+                            return;
+                        }
+                    }
+
+                    var authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    claims,
+                                    null,
+                                    List.of(new SimpleGrantedAuthority(
+                                            "ROLE_" + role)));
+
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(authentication);
+
+                } catch (JwtException | IllegalArgumentException e) {
+                    SecurityContextHolder.clearContext();
+                    response.sendError(
+                            401, "Token tidak valid atau kedaluwarsa");
+                    return;
                 }
+            }
 
-                var authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                claims,
-                                null,
-                                List.of(new SimpleGrantedAuthority(
-                                        "ROLE_" + role)));
+            filterChain.doFilter(request, response);
 
-                SecurityContextHolder.getContext()
-                        .setAuthentication(authentication);
+        } finally {
+            long duration = (System.nanoTime() - startTime)
+                    / 1_000_000;
 
-            } catch (JwtException | IllegalArgumentException e) {
-                SecurityContextHolder.clearContext();
-                response.sendError(
-                        401, "Token tidak valid atau kedaluwarsa");
-                return;
+            int status = response.getStatus();
+
+            String accessLog = String.format(
+                    "[ACCESS] method=%s uri=%s status=%d duration=%dms",
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    status,
+                    duration
+            );
+
+            if (status >= 500) {
+                logger.error(accessLog);
+            } else if (status >= 400) {
+                logger.warn(accessLog);
+            } else {
+                logger.info(accessLog);
             }
         }
-
-        filterChain.doFilter(request, response);
     }
 }

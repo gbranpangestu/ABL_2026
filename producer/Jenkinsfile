@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Producer') {
+            steps {
+                echo 'Building Producer microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build producer
+                '''
+            }
+        }
+
+        stage('Deploy Producer') {
+            steps {
+                echo 'Deploying Producer microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build producer
+                '''
+            }
+        }
+
+        stage('Verify Producer') {
+            steps {
+                echo 'Checking Producer container...'
+                bat '''
+                    docker ps --filter "name=^/producer$"
+                    docker inspect producer --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Producer berhasil!'
+        }
+        failure {
+            echo 'CI/CD Producer gagal. Periksa Console Output.'
+        }
+    }
+}

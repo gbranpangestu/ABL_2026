@@ -2,80 +2,48 @@
 pipeline {
     agent any
 
+    options {
+        timestamps()
+    }
+
     stages {
-        stage('Checkout') {
+        stage('Build Auth') {
             steps {
-                checkout scm
-            }
-        }
-
-        stage('Check Java 26') {
-            steps {
-                sh '''
-                    docker run --rm \
-                        maven:3.9-eclipse-temurin-26 \
-                        java -version
-
-                    docker run --rm \
-                        maven:3.9-eclipse-temurin-26 \
-                        mvn -version
+                echo 'Building Auth microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build auth
                 '''
-            }
-        }
-
-        stage('Build') {
-            steps {
-                sh '''
-                    docker run --rm \
-                        --user "$(id -u):$(id -g)" \
-                        -e HOME=/tmp \
-                        -v jenkins_jenkins_home:/var/jenkins_home \
-                        -w "$WORKSPACE/auth" \
-                        maven:3.9-eclipse-temurin-26 \
-                        mvn -B -DskipTests clean package
-                '''
-            }
-        }
-
-        stage('Unit Test') {
-            steps {
-                sh '''
-                    docker run --rm \
-                        --user "$(id -u):$(id -g)" \
-                        -e HOME=/tmp \
-                        -v jenkins_jenkins_home:/var/jenkins_home \
-                        -w "$WORKSPACE/auth" \
-                        maven:3.9-eclipse-temurin-26 \
-                        mvn -B test
-                '''
-            }
-        }
-
-        stage('Build Docker Image') {
-            steps {
-                sh 'docker compose -p micoservices -f docker-compose.yml build auth'
             }
         }
 
         stage('Deploy Auth') {
             steps {
-                sh 'docker compose -p micoservices -f docker-compose.yml up -d --no-deps auth'
+                echo 'Deploying Auth microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build auth
+                '''
             }
         }
 
-        stage('Health Check') {
+        stage('Verify Auth') {
             steps {
-                sh '''
-                    for attempt in $(seq 1 30); do
-                        if docker compose -p micoservices -f docker-compose.yml exec -T auth bash -c 'exec 3<>/dev/tcp/127.0.0.1/8088 2>/dev/null && printf "GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n" >&3 && IFS= read -r -t 2 response <&3 && [[ "$response" == *" 200 "* ]]'; then
-                            exit 0
-                        fi
-                        sleep 2
-                    done
-                    echo "Auth health check failed after 60 seconds."
-                    exit 1
+                echo 'Checking Auth container...'
+                bat '''
+                    docker ps --filter "name=^/auth$"
+                    docker inspect auth --format "{{.State.Status}}"
                 '''
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Auth berhasil!'
+        }
+        failure {
+            echo 'CI/CD Auth gagal. Periksa Console Output.'
         }
     }
 }

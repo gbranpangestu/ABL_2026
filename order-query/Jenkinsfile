@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Order Query') {
+            steps {
+                echo 'Building Order Query microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build order-query
+                '''
+            }
+        }
+
+        stage('Deploy Order Query') {
+            steps {
+                echo 'Deploying Order Query microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build order-query
+                '''
+            }
+        }
+
+        stage('Verify Order Query') {
+            steps {
+                echo 'Checking Order Query container...'
+                bat '''
+                    docker ps --filter "name=^/order-query$"
+                    docker inspect order-query --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Order Query berhasil!'
+        }
+        failure {
+            echo 'CI/CD Order Query gagal. Periksa Console Output.'
+        }
+    }
+}

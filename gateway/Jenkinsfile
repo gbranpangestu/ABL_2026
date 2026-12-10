@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Gateway') {
+            steps {
+                echo 'Building Gateway microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build gateway
+                '''
+            }
+        }
+
+        stage('Deploy Gateway') {
+            steps {
+                echo 'Deploying Gateway microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build gateway
+                '''
+            }
+        }
+
+        stage('Verify Gateway') {
+            steps {
+                echo 'Checking Gateway container...'
+                bat '''
+                    docker ps --filter "name=^/gateway$"
+                    docker inspect gateway --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Gateway berhasil!'
+        }
+        failure {
+            echo 'CI/CD Gateway gagal. Periksa Console Output.'
+        }
+    }
+}

@@ -7,30 +7,51 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+        PROJECT_DIR = 'D:\\SEMESTER 5\\Micoservices'
+        COMPOSE_PROJECT = 'micoservices'
+        SERVICE_NAME = 'produk'
+    }
+
     stages {
 
         stage('Check Docker') {
             steps {
-                bat 'docker version'
-                bat 'docker compose version'
+                bat '''
+                    docker version
+                    docker compose version
+                '''
             }
         }
 
         stage('Build Produk') {
             steps {
-                bat 'docker compose build produk'
+                bat '''
+                    cd /d "%PROJECT_DIR%"
+                    docker compose -p %COMPOSE_PROJECT% build %SERVICE_NAME%
+
+                    if errorlevel 1 exit /b 1
+                '''
             }
         }
 
         stage('Deploy Produk') {
             steps {
-                bat 'docker compose up -d --no-deps produk'
+                bat '''
+                    cd /d "%PROJECT_DIR%"
+                    docker compose -p %COMPOSE_PROJECT% up -d --no-deps --no-build %SERVICE_NAME%
+
+                    if errorlevel 1 exit /b 1
+                '''
             }
         }
 
         stage('Verify Produk') {
             steps {
-                bat 'docker ps --filter "name=produk"'
+                bat '''
+                    docker ps --filter "name=^/produk$"
+                    docker inspect produk --format "{{.State.Status}}"
+                '''
             }
         }
     }

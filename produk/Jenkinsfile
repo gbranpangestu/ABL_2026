@@ -3,51 +3,57 @@ pipeline {
     agent any
 
     stages {
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-
         stage('Check Java 26') {
             steps {
                 sh '''
                     docker run --rm \
+                        --entrypoint java \
                         maven:3.9-eclipse-temurin-26 \
-                        java -version
+                        -version
 
                     docker run --rm \
+                        --entrypoint mvn \
                         maven:3.9-eclipse-temurin-26 \
-                        mvn -version
+                        -version
                 '''
             }
         }
 
         stage('Build') {
             steps {
-                sh '''
-                    docker run --rm \
-                        --user "$(id -u):$(id -g)" \
-                        -e HOME=/tmp \
-                        -v jenkins_jenkins_home:/var/jenkins_home \
-                        -w "$WORKSPACE/produk" \
-                        maven:3.9-eclipse-temurin-26 \
-                        mvn -B -DskipTests clean package
-                '''
+                retry(3) {
+                    sh '''
+                        docker run --rm \
+                            --user "$(id -u):$(id -g)" \
+                            -e HOME=/tmp \
+                            -v jenkins_jenkins_home:/var/jenkins_home \
+                            -w "$WORKSPACE/produk" \
+                            --entrypoint mvn \
+                            maven:3.9-eclipse-temurin-26 \
+                            -B \
+                            -Dmaven.repo.local=/var/jenkins_home/.m2/repository \
+                            -DskipTests clean package
+                    '''
+                }
             }
         }
 
         stage('Unit Test') {
             steps {
-                sh '''
-                    docker run --rm \
-                        --user "$(id -u):$(id -g)" \
-                        -e HOME=/tmp \
-                        -v jenkins_jenkins_home:/var/jenkins_home \
-                        -w "$WORKSPACE/produk" \
-                        maven:3.9-eclipse-temurin-26 \
-                        mvn -B test
-                '''
+                retry(3) {
+                    sh '''
+                        docker run --rm \
+                            --user "$(id -u):$(id -g)" \
+                            -e HOME=/tmp \
+                            -v jenkins_jenkins_home:/var/jenkins_home \
+                            -w "$WORKSPACE/produk" \
+                            --entrypoint mvn \
+                            maven:3.9-eclipse-temurin-26 \
+                            -B \
+                            -Dmaven.repo.local=/var/jenkins_home/.m2/repository \
+                            test
+                    '''
+                }
             }
         }
 

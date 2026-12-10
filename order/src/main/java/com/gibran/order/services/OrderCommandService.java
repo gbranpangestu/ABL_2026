@@ -11,7 +11,6 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -115,7 +114,7 @@ public class OrderCommandService {
         return dataPelanggan;
     }
 
-    // Menambahkan order dan mengirim pesan email
+    // Menambahkan order dan mengirim notifikasi email
     public Order saveOrder(
             Order order, String authorizationHeader) {
 
@@ -139,8 +138,10 @@ public class OrderCommandService {
 
         Order savedOrder = orderRepository.save(order);
 
+        // Mengirim event CREATE untuk sinkronisasi CQRS
         publishOrderEvent("CREATE", savedOrder);
 
+        // Menyusun isi pesan notifikasi email
         String message =
                 "================================\n"
                 + "DATA ORDER\n"
@@ -170,7 +171,12 @@ public class OrderCommandService {
                 + "================================\n"
                 + "Terima kasih.";
 
-        rabbitTemplate.convertAndSend("myQueue", message);
+        // Mengirim notifikasi melalui Fanout Exchange
+        rabbitTemplate.convertAndSend(
+                "orderExchange",
+                "",
+                message
+        );
 
         return savedOrder;
     }
@@ -247,7 +253,9 @@ public class OrderCommandService {
                     objectMapper.writeValueAsString(event);
 
             rabbitTemplate.convertAndSend(
-                    "orderQueue", eventMessage);
+                    "orderQueue",
+                    eventMessage
+            );
 
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(

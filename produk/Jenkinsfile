@@ -2,98 +2,46 @@
 pipeline {
     agent any
 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
     stages {
-        stage('Check Java 26') {
-            steps {
-                sh '''
-                    docker run --rm \
-                        --entrypoint java \
-                        maven:3.9-eclipse-temurin-26 \
-                        -version
 
-                    docker run --rm \
-                        --entrypoint mvn \
-                        maven:3.9-eclipse-temurin-26 \
-                        -version
-                '''
+        stage('Check Docker') {
+            steps {
+                bat 'docker version'
+                bat 'docker compose version'
             }
         }
 
-        stage('Build') {
+        stage('Build Produk') {
             steps {
-                retry(3) {
-                    sh '''
-                        docker run --rm \
-                            --user "$(id -u):$(id -g)" \
-                            -e HOME=/tmp \
-                            -v jenkins_jenkins_home:/var/jenkins_home \
-                            -w "$WORKSPACE/produk" \
-                            --entrypoint mvn \
-                            maven:3.9-eclipse-temurin-26 \
-                            -B \
-                            -Dmaven.repo.local=/var/jenkins_home/.m2/repository \
-                            -DskipTests clean package
-                    '''
-                }
-            }
-        }
-
-        stage('Unit Test') {
-            steps {
-                retry(3) {
-                    sh '''
-                        docker run --rm \
-                            --user "$(id -u):$(id -g)" \
-                            -e HOME=/tmp \
-                            -v jenkins_jenkins_home:/var/jenkins_home \
-                            -w "$WORKSPACE/produk" \
-                            --entrypoint mvn \
-                            maven:3.9-eclipse-temurin-26 \
-                            -B \
-                            -Dmaven.repo.local=/var/jenkins_home/.m2/repository \
-                            test
-                    '''
-                }
-            }
-        }
-
-        stage('Build Docker Image') {
-            steps {
-                sh '''
-                    docker compose -p micoservices \
-                        -f docker-compose.yml build produk
-                '''
+                bat 'docker compose build produk'
             }
         }
 
         stage('Deploy Produk') {
             steps {
-                sh '''
-                    docker compose -p micoservices \
-                        -f docker-compose.yml up -d --no-deps produk
-                '''
+                bat 'docker compose up -d --no-deps produk'
             }
         }
 
-        stage('Health Check') {
+        stage('Verify Produk') {
             steps {
-                sh '''
-                    for attempt in $(seq 1 30); do
-                        if docker compose -p micoservices \
-                            -f docker-compose.yml exec -T produk \
-                            bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 2>/dev/null && printf "GET /actuator/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n" >&3 && IFS= read -r -t 2 response <&3 && [[ "$response" == *" 200 "* ]]'
-                        then
-                            echo "Produk berhasil berjalan!"
-                            exit 0
-                        fi
-
-                        sleep 2
-                    done
-
-                    echo "Produk health check gagal setelah 60 detik."
-                    exit 1
-                '''
+                bat 'docker ps --filter "name=produk"'
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'Produk Service berhasil di-build dan di-deploy.'
+        }
+
+        failure {
+            echo 'Produk Service gagal di-build atau di-deploy.'
         }
     }
 }

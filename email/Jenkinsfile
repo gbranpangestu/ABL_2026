@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Email') {
+            steps {
+                echo 'Building Email microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build email
+                '''
+            }
+        }
+
+        stage('Deploy Email') {
+            steps {
+                echo 'Deploying Email microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build email
+                '''
+            }
+        }
+
+        stage('Verify Email') {
+            steps {
+                echo 'Checking Email container...'
+                bat '''
+                    docker ps --filter "name=^/email$"
+                    docker inspect email --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Email berhasil!'
+        }
+        failure {
+            echo 'CI/CD Email gagal. Periksa Console Output.'
+        }
+    }
+}

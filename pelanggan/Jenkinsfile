@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Pelanggan') {
+            steps {
+                echo 'Building Pelanggan microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build pelanggan
+                '''
+            }
+        }
+
+        stage('Deploy Pelanggan') {
+            steps {
+                echo 'Deploying Pelanggan microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build pelanggan
+                '''
+            }
+        }
+
+        stage('Verify Pelanggan') {
+            steps {
+                echo 'Checking Pelanggan container...'
+                bat '''
+                    docker ps --filter "name=^/pelanggan$"
+                    docker inspect pelanggan --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Pelanggan berhasil!'
+        }
+        failure {
+            echo 'CI/CD Pelanggan gagal. Periksa Console Output.'
+        }
+    }
+}

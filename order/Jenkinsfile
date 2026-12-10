@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Order') {
+            steps {
+                echo 'Building Order microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build order
+                '''
+            }
+        }
+
+        stage('Deploy Order') {
+            steps {
+                echo 'Deploying Order microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build order
+                '''
+            }
+        }
+
+        stage('Verify Order') {
+            steps {
+                echo 'Checking Order container...'
+                bat '''
+                    docker ps --filter "name=^/order$"
+                    docker inspect order --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Order berhasil!'
+        }
+        failure {
+            echo 'CI/CD Order gagal. Periksa Console Output.'
+        }
+    }
+}

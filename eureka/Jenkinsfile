@@ -1,0 +1,49 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Build Eureka') {
+            steps {
+                echo 'Building Eureka microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices build eureka
+                '''
+            }
+        }
+
+        stage('Deploy Eureka') {
+            steps {
+                echo 'Deploying Eureka microservice...'
+                bat '''
+                    cd /d "D:\\SEMESTER 5\\Micoservices"
+                    docker compose -p micoservices up -d --no-deps --no-build eureka
+                '''
+            }
+        }
+
+        stage('Verify Eureka') {
+            steps {
+                echo 'Checking Eureka container...'
+                bat '''
+                    docker ps --filter "name=^/eureka$"
+                    docker inspect eureka --format "{{.State.Status}}"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Eureka berhasil!'
+        }
+        failure {
+            echo 'CI/CD Eureka gagal. Periksa Console Output.'
+        }
+    }
+}

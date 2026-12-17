@@ -14,8 +14,6 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.annotation.*;
 
 
-// AuthController - Pengelolaan autentikasi pengguna
-// Update: Pengujian otomatisasi CI/CD menggunakan Jenkins
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

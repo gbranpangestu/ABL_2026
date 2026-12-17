@@ -23,15 +23,6 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @GetMapping("/test")
-    public ResponseEntity<?> test() {
-        return ResponseEntity.ok(Map.of(
-                "service", "Auth Service",
-                "pesan", "Auth Service berhasil diperbarui melalui Jenkins!",
-                "status", "running"
-        ));
-    }
-
     @PostMapping("/register")
     public ResponseEntity<?> register(
             @RequestBody RegisterRequest request) {

@@ -19,7 +19,7 @@ import com.gibran.produk.entity.JenisProduk;
 import com.gibran.produk.repository.produkRepository;
 import com.gibran.produk.services.JenisProdukServices;
 import com.gibran.produk.services.produkServices;
-
+//
 @RestController
 @RequestMapping("/api/produk")
 public class ProdukController {
